@@ -1,0 +1,14 @@
+CompileFlags:
+  Add: [-std=c++20, -Wall, -Wextra, -O2, -DLOCAL, -I/workspaces/lc/include]
+
+InlayHints:
+  ParameterNames: No      # Hides parameter names in function calls (less clutter)
+  DeducedTypes: No        # Hides auto type deductions (cleaner code view)
+  Designators: No         # Hides array indices
+
+Diagnostics:
+  UnusedIncludes: Strict  # Warns about unnecessary #include statements
+  MissingIncludes: Strict # Warns about missing #include statements   
+  ClangTidy:  
+    # Enable: true
+    Add: [performance-*, modernize-*, bugprone-*]
