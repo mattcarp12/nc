@@ -5,26 +5,40 @@
 
 using namespace std;
 
-string key(const string& str)
-{
-    string res_str = string(26, 0);
-    for (char c : str) {
-        res_str[c - 'a']++;
-    }
-    return res_str;
-}
-
 vector<vector<string>> groupAnagrams(vector<string>& strs)
 {
-
-    unordered_map<string, vector<string>> map;
-    for (const auto& str : strs) {
-        map[key(str)].push_back(str);
+    auto anagramMap = unordered_map<string, vector<string>>();
+    for (auto& str : strs) {
+        // Create a 26-char string initialized with '\0' bytes
+        std::string key(26, '\0');
+        for (auto c : str) {
+            key[c - 'a']++;
+        }
+        // Without move here, we're copying. It's better to move here
+        // if we don't need the source string later. But when we use move,
+        // we can't use a const reference in the for-loop.
+        anagramMap[key].push_back(std::move(str));
     }
-    vector<vector<string>> res_vec;
-    res_vec.reserve(map.size());
-    for (auto& [_, val] : map) {
-        res_vec.push_back(std::move(val));
+    auto res = vector<vector<string>>();
+    for (auto& kv : anagramMap) {
+        res.push_back(std::move(kv.second));
     }
-    return res_vec;
+    return res;
 }
+
+#ifdef LOCAL
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include "doctest.h"
+
+TEST_CASE("Group Anagrams")
+{
+    SUBCASE("Test Case 1")
+    {
+        std::vector<vector<string>> expected
+            = { { "hat" }, { "act", "cat" }, { "stop", "pots", "tops" } };
+        std::vector<string> strs = { "act", "pots", "tops", "cat", "stop", "hat" };
+        CHECK(groupAnagrams(strs) == expected);
+    }
+}
+
+#endif

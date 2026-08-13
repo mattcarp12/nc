@@ -8,4 +8,4 @@ sudo apt install -y \
     valgrind \
     clangd  \
     netcat-openbsd \
-    xxd
+    xxdk

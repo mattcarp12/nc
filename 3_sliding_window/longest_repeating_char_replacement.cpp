@@ -8,7 +8,7 @@ int characterReplacement(std::string s, int k)
     for (size_t right = 0; right < s.length(); right++) {
         freq[s[right] - 'A']++;
         maxCount = std::max(maxCount, freq[s[right] - 'A']);
-        while ((right - left + 1) - maxCount > k) {
+        if ((right - left + 1) - maxCount > k) {
             freq[s[left] - 'A']--;
             left++;
         }
