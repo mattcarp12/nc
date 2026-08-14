@@ -5,14 +5,17 @@ using namespace std;
 
 int maxProfit(vector<int>& prices)
 {
-    int maxProfit{0}, buy{0};
+    // We iterate through the array, with the "sell" price changing.
+    // If we see a new lower price, we update the lower pointer,
+    // because we will never do better by keeping the sell price the same
+    int maxProf { 0 }, start { 0 };
     for (int i = 0; i < prices.size(); i++) {
-        if (prices[i] < prices[buy]) {
-            buy = i;
+        if (prices[i] < prices[start]) {
+            start = i;
         }
-        maxProfit = max(maxProfit, prices[i] - prices[buy]);
+        maxProf = max(maxProf, prices[i] - prices[start]);
     }
-    return maxProfit;
+    return maxProf;
 }
 
 #ifdef LOCAL
