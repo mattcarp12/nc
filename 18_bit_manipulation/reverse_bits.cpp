@@ -4,19 +4,13 @@
 
 uint32_t reverseBits(uint32_t n)
 {
-    uint32_t result { 0 };
-
-    for (int i = 0; i < 32; i++) {
-        // Get the ith bit by right shifting (>>) to the 0th position,
-        // then & 1 checks if the last bit is zero or one and zeros
-        // out all other bits.
-        uint32_t bit = (n >> i) & 1;
-
-        
-        if (bit)
-            result |= (1 << (31 - i));
-    }
-    return result;
+    // uint32_t res { 0 };
+    // for (int i = 0; i < 32; i++) {
+    //     res = (res << 1) | (n & 1);
+    //     n >>= 1;
+    // }
+    // return res;
+    return __builtin_bitreverse32(n);
 }
 
 #ifdef LOCAL

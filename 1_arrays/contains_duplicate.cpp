@@ -4,8 +4,7 @@
 
 bool hasDuplicate(std::vector<int>& nums)
 {
-    auto numsSet = std::unordered_set<int>();
-    numsSet.reserve(nums.size());
+    std::unordered_set<int> numsSet;
     for (int num : nums) {
         auto it = numsSet.insert(num);
         if (!it.second) {

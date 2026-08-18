@@ -2,22 +2,25 @@
 using namespace std;
 
 /*
-    A xor A = 0
-    A xor 0 = A
+    Given an array nums containing n integers in the range [0, n]
+    without any duplicates, return the single number in the range
+    that is missing from nums.
 
-    We want to XOR all the numbers in two lists:
-    [0..n] (size n+1), and
-    nums (size n)
+    Follow-up: Could you implement a solution using only O(1) extra space
+    complexity and O(n) runtime complexity?
 
 */
 
 int missingNumber(vector<int>& nums)
 {
-    int missingNum = nums.size();
-    for (int i = 0; i < nums.size(); i++) {
-        missingNum ^= i ^ nums[i];
+    // Key observation: A xor A = 0, and A xor 0 = A,
+    // so if we xor all the nums and also [0..n] we will
+    // end with the single number that was missing from nums
+    int res = nums.size();
+    for (size_t i = 0; i < nums.size(); i++) {
+        res = res ^ i ^ nums[i];
     }
-    return missingNum;
+    return res;
 }
 
 #ifdef LOCAL

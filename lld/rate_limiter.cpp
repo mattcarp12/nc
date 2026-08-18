@@ -1,7 +1,6 @@
-
-
+#include <bits/chrono.h>
 #include <chrono>
-#include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <string>
 #include <unordered_map>
@@ -15,9 +14,14 @@ public:
 };
 
 class LeakyBucketRateLimiter : public RateLimiter {
+    // Each client has a bucket. When a request comes in,
+    // get the bucket's current number of tokens,
+    // subtract (now - last_request) * leak_rate from tokens,
+    // and add one token to the bucket
+
 private:
     struct ClientState {
-        size_t tokens { 0 };
+        uint32_t bucket { 0 };
         std::chrono::steady_clock::time_point last_request;
         ClientState()
             : last_request(std::chrono::steady_clock::now())
@@ -25,12 +29,11 @@ private:
         }
     };
     std::unordered_map<std::string, ClientState> clients;
-
-    size_t capacity { 100 };
-    size_t leak_rate { 1 };
+    uint32_t capacity { 100 };
+    uint32_t leak_rate { 1 };
 
 public:
-    LeakyBucketRateLimiter(size_t capacity, size_t leak_rate)
+    LeakyBucketRateLimiter(uint32_t capacity, uint32_t leak_rate)
         : capacity(capacity)
         , leak_rate(leak_rate)
     {
@@ -38,31 +41,26 @@ public:
 
     bool allowRequest(const std::string& client_id) override
     {
-        // Get current time
         auto now = std::chrono::steady_clock::now();
 
-        // Fetch or create client
         auto [it, _] = clients.try_emplace(client_id);
         ClientState& cs = it->second;
 
-        // Calculate elapsed time
-        auto time_since_last_req_sec
-            = std::chrono::duration_cast<std::chrono::seconds>(now - cs.last_request).count();
-        cs.last_request = now;
-
-        // Calculate leak
-        size_t leak = time_since_last_req_sec * leak_rate;
-
-        // Update token count
-        if (leak > cs.tokens) {
-            cs.tokens = 0;
+        // Subtrack leak from bucket
+        auto leak = leak_rate
+            * (std::chrono::duration_cast<std::chrono::seconds>(now - cs.last_request)).count();
+        if (cs.bucket < leak) {
+            cs.bucket = 0;
         } else {
-            cs.tokens = cs.tokens - leak;
+            cs.bucket -= leak;
         }
 
-        // Evaluate request
-        if (cs.tokens < capacity) {
-            cs.tokens++;
+        // Update last request
+        cs.last_request = now;
+
+        // Evaluate the request
+        if (cs.bucket < capacity) {
+            cs.bucket++;
             return true;
         } else {
             return false;
@@ -70,42 +68,45 @@ public:
     }
 };
 
+using namespace std::chrono_literals;
+
 class SlidingWindowRateLimiter : public RateLimiter {
+    /*
+        - Each client has a deque which tracks each request that has been made recently
+        - When a new request comes in, chop off the head of the deque of all requests
+        before the "left" of the window
+        - Count the number of requests in the window and compare to the limit
+    */
+
 private:
-    size_t capacity;
-    size_t window;
+    std::chrono::seconds window { 60s };
+    uint32_t limit { 100 };
     using ClientState = std::deque<std::chrono::steady_clock::time_point>;
     std::unordered_map<std::string, ClientState> clients;
 
 public:
-    SlidingWindowRateLimiter(size_t capacity, size_t window)
-        : capacity(capacity)
-        , window(window)
+    SlidingWindowRateLimiter(std::chrono::seconds window, uint32_t limit)
+        : window(window)
+        , limit(limit)
     {
     }
 
     bool allowRequest(const std::string& client_id) override
     {
-        // Get current time
         auto now = std::chrono::steady_clock::now();
 
-        // Fetch or create client
         auto [it, _] = clients.try_emplace(client_id);
-        ClientState& cs = it->second;
+        auto& cs = it->second;
 
-        // Calculate "left" of window
-        auto left = now - std::chrono::seconds(window);
-
-        // Evict timestamps outside of window
-        while (!cs.empty() && cs.front() < left) {
+        while (!cs.empty() && cs.front() <= (now - window)) {
             cs.pop_front();
         }
 
-        if (cs.size() >= capacity) {
-            return false;
-        } else {
+        if (cs.size() < limit) {
             cs.push_back(now);
             return true;
+        } else {
+            return false;
         }
     }
 };
@@ -157,7 +158,7 @@ TEST_CASE("LeakyBucketRateLimiter enforces capacity and leak rate")
 TEST_CASE("SlidingWindowRateLimiter enforces capacity and leak rate")
 {
     // Capacity of 3, with 3 second window
-    SlidingWindowRateLimiter limiter(3, 3);
+    SlidingWindowRateLimiter limiter(3s, 3);
 
     SUBCASE("Burst of requests up to capacity succeeds, the next fails")
     {

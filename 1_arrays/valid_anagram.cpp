@@ -1,22 +1,18 @@
-
-#include <array>
 #include <cstddef>
 #include <string>
 
 bool isAnagram(std::string s, std::string t)
 {
-    if (s.size() != t.size()) {
+    if (s.size() != t.size())
         return false;
+    int counts[26] = {0};
+    for (size_t i = 0; i < s.size(); i++) {
+        counts[s[i] - 'a']++;
+        counts[t[i] - 'a']--;
     }
-
-    std::array<size_t, 26> counts{0};
-    for (size_t i = 0; i < s.size(); ++i) {
-        counts[s[i]-'a']++;
-        counts[t[i]-'a']--;
-    }
-
-    for (size_t i = 0; i < 26; ++i) {
-        if (counts[i] != 0) return false;
+    for (auto c : counts) {
+        if (c != 0)
+            return false;
     }
     return true;
 }

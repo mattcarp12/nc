@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <map>
 #include <string>
@@ -16,65 +15,66 @@ using namespace std;
 
 class ModuloHasher {
 private:
-    vector<string> nodes;
-    hash<string> hasher;
+    std::vector<std::string> nodes;
+    std::hash<std::string> hasher_;
 
 public:
-    void add_node(const string& node)
+    std::string get_node(const std::string& key)
     {
-        if (find(nodes.begin(), nodes.end(), node) == nodes.end()) {
+        size_t hash = hasher_(key);
+        return nodes[hash % nodes.size()];
+    }
+
+    void add_node(const std::string& node)
+    {
+        if (std::find(nodes.begin(), nodes.end(), node) == nodes.end()) {
             nodes.push_back(node);
         }
     }
 
-    void remove_node(const string& node)
+    void remove_node(const std::string& node)
     {
-        auto it = find(nodes.begin(), nodes.end(), node);
+        auto it = std::find(nodes.begin(), nodes.end(), node);
         if (it != nodes.end()) {
             nodes.erase(it);
         }
-    }
-
-    string get_node(const string& key)
-    {
-        size_t hash_val = hasher(key);
-        return nodes[hash_val % nodes.size()];
     }
 };
 
 class ConsistentHasher {
 private:
-    map<size_t, string> nodeMap;
-    hash<string> hasher;
-    uint16_t vnodes = 100;
+    std::hash<std::string> hasher;
+    std::map<size_t, std::string> nodes;
+    int vnodes { 100 };
 
 public:
-    void add_node(const string& node)
+    void add_node(const std::string& node)
     {
-        nodeMap[hasher(node)] = node;
-        for (uint16_t i = 0; i < vnodes; ++i) {
-            nodeMap[hasher(node + "#" + to_string(i))] = node;
+        nodes[hasher(node)] = node;
+        for (int i = 0; i < vnodes; i++) {
+            nodes[hasher(node + "#" + std::to_string(i))] = node;
         }
     }
 
-    void remove_node(const string& node)
+    void remove_node(const std::string& node)
     {
-        nodeMap.erase(hasher(node));
-        for (uint16_t i = 0; i < vnodes; ++i) {
-            nodeMap.erase(hasher(node + "#" + to_string(i)));
+        nodes.erase(hasher(node));
+        for (int i = 0; i < vnodes; i++) {
+            nodes.erase(hasher(node + "#" + std::to_string(i)));
         }
     }
 
-    string get_node(const string& key)
+    std::string get_node(const std::string& key)
     {
-        if (nodeMap.empty())
-            return "";
-
+        // hash the key
         size_t key_hash = hasher(key);
-        auto it = nodeMap.lower_bound(key_hash);
-        if (it == nodeMap.end()) {
-            it = nodeMap.begin();
-        }
+
+        // lookup lower bound in map
+        auto it = nodes.lower_bound(key_hash);
+
+        // wrap around
+        if (it == nodes.end())
+            it = nodes.begin();
 
         return it->second;
     }

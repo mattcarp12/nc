@@ -5,15 +5,11 @@ using namespace std;
 
 int maxProfit(vector<int>& prices)
 {
-    // We iterate through the array, with the "sell" price changing.
-    // If we see a new lower price, we update the lower pointer,
-    // because we will never do better by keeping the sell price the same
-    int maxProf { 0 }, start { 0 };
-    for (int i = 0; i < prices.size(); i++) {
-        if (prices[i] < prices[start]) {
-            start = i;
-        }
-        maxProf = max(maxProf, prices[i] - prices[start]);
+    int maxProf { 0 };
+    int lowPrice = prices[0];
+    for (int price : prices) {
+        lowPrice = std::min(price, lowPrice);
+        maxProf = std::max(maxProf, price - lowPrice);
     }
     return maxProf;
 }

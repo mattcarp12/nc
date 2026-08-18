@@ -6,17 +6,14 @@ vector<int> countBits(int n)
 {
     if (n == 0)
         return { 0 };
-    
-    vector<int> res;
-    res.reserve(n);
-    res.push_back(0);
-    res.push_back(1);
-
-    for (int i = 2; i <= n; i = i + 2) {
-        res.push_back(res[i >> 1]);
-        if (i + 1 <= n) {
-            res.push_back(res[i >> 1] + 1);
+    vector<int> res(n + 1, 0);
+    int offset = 1;
+    res[1] = 1;
+    for (int i = 2; i < n + 1; i++) {
+        if (offset * 2 == i) {
+            offset = i;
         }
+        res[i] = 1 + res[i - offset];
     }
     return res;
 }
@@ -25,7 +22,7 @@ vector<int> countBits(int n)
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 
-TEST_CASE("Valid Anagrams")
+TEST_CASE("Counting Bits")
 {
     SUBCASE("Test Case 1")
     {

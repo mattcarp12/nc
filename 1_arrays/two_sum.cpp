@@ -3,14 +3,13 @@
 
 std::vector<int> twoSum(std::vector<int>& nums, int target)
 {
-    auto numsMap = std::unordered_map<int, int>();
-    for (int i = 0; i < nums.size(); ++i) {
-        int comp = target - nums[i];
-        auto it = numsMap.find(comp);
+    std::unordered_map<int, int> numsMap;
+    for (int i = 0; i < nums.size(); i++) {
+        auto it = numsMap.find(target-nums[i]);
         if (it != numsMap.end()) {
-            return { it->second, i };
+            return {it->second, i};
         }
-        numsMap.insert({nums[i], i});
+        numsMap[nums[i]] = i;
     }
     return {};
 }
